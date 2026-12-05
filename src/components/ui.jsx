@@ -209,8 +209,8 @@ export function LineChart({ data, unit = 'kg', height = 220 }) {
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Gráfica de ${unit}`}>
       <defs>
         <linearGradient id="gradSage" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#ce8690" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#ce8690" stopOpacity="0" />
+          <stop offset="0" stopColor="#591a2b" stopOpacity="0.28" />
+          <stop offset="1" stopColor="#591a2b" stopOpacity="0" />
         </linearGradient>
       </defs>
       {ticks.map((t, i) => (
@@ -231,13 +231,13 @@ export function LineChart({ data, unit = 'kg', height = 220 }) {
   );
 }
 
-export function Ring({ value, max, label, sub, color = '#6e2236' }) {
+export function Ring({ value, max, label, sub, color = '#591a2b' }) {
   const r = 52, c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(1, max ? value / max : 0));
   return (
     <div className="ring">
       <svg width="100%" height="100%" viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={r} stroke="#ece7dd" strokeWidth="9" fill="none" />
+        <circle cx="60" cy="60" r={r} stroke="#e6d8cb" strokeWidth="9" fill="none" />
         <circle cx="60" cy="60" r={r} stroke={color} strokeWidth="9" fill="none" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: 'stroke-dashoffset 1.4s cubic-bezier(.22,1,.36,1)' }} />
       </svg>

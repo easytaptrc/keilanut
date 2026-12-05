@@ -200,7 +200,7 @@ export default function PlanTab({ member, kind }) {
                 <div className="stack" style={{ gap: 8 }}>
                   {templates.map((t) => (
                     <label key={t.id} className="row nowrap card flat" style={{ padding: 10, cursor: 'pointer' }}>
-                      <input type="checkbox" checked={ai.selected.includes(t.id)} style={{ width: 18, height: 18, accentColor: '#6e2236' }}
+                      <input type="checkbox" checked={ai.selected.includes(t.id)} style={{ width: 18, height: 18, accentColor: '#591a2b' }}
                         onChange={(ev) => setAi((x) => ({ ...x, selected: ev.target.checked ? [...x.selected, t.id] : x.selected.filter((y) => y !== t.id) }))} />
                       <div className="grow"><b className="small">{t.title}</b><div className="tiny muted">{t.purpose}</div></div>
                       <Badge plain>{Math.round((t.size || 0) / 1024)} KB</Badge>
