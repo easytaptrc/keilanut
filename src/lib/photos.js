@@ -59,3 +59,13 @@ export async function deleteProgressPhoto(memberId, photoId) {
   await deleteDoc(doc(db, 'members', memberId, 'photoFull', photoId)).catch(() => {});
   await deleteDoc(doc(db, 'members', memberId, 'photos', photoId));
 }
+
+/** Imagen comprimida a un tamaño máximo (para productos recomendados u otras fotos pequeñas) */
+export async function compressImage(file, maxSide = 640, maxBytes = 380_000) {
+  if (!file.type.startsWith('image/')) throw new Error('Selecciona una imagen.');
+  if (file.size > 25 * 1024 * 1024) throw new Error('La imagen es demasiado pesada (máx. 25 MB).');
+  const img = await loadImage(file);
+  let out = toJpeg(img, maxSide, 0.82);
+  for (const [side, q] of [[560, 0.75], [480, 0.7], [400, 0.65]]) { if (out.length <= maxBytes) break; out = toJpeg(img, side, q); }
+  return out;
+}

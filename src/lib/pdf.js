@@ -1,13 +1,14 @@
 // Genera los PDF de dieta y rutina con el diseño de los planes de Keila (fondos, tipografías e imágenes originales).
 import { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, moveTo, lineTo, appendBezierCurve, closePath, clip, endPath } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { collection, doc as fsDoc, getDoc, getDocs, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase';
 import { PLAN_BASE, STATIC_PAGES, SUPP_MAP, foodPhoto, isSnack, slotLabel, suppImg, tipImg } from '../data/planAssets';
 import { EXERCISE_MAP } from '../data/exercises';
 import { normalizeDiet, normalizeRoutine } from './plans';
 import { ageFrom, bmi, fmtDate, fullName } from './utils';
 import { getFullPhoto, POSES } from './photos';
+import { mergeProductSettings } from './products';
 
 const hex = (h) => { const n = parseInt(h.replace('#', ''), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { ink: hex('#1f1f1f'), green: hex('#90b680'), lime: hex('#8dad39'), orange: hex('#df5934'), rust: hex('#a1411c'), pill: hex('#c8a67e'), snack: hex('#8fae7d'), white: rgb(1, 1, 1), dark: hex('#2f2e2c'), muted: hex('#555555') };
@@ -505,6 +506,41 @@ async function equivalentes(d, diet) {
   }
 }
 
+/** Productos recomendados de Ajustes: 8 por hoja, con foto, marca y nota */
+async function productosPdf(d, raw = {}) {
+  const cfg = mergeProductSettings(raw);
+  let list = [];
+  try { list = (await getDocs(query(collection(db, 'products'), orderBy('order', 'asc')))).docs.map((s) => s.data()).filter((p) => p.active !== false); } catch { return; }
+  if (!list.length) return;
+  const cats = cfg.categories?.length ? cfg.categories : [];
+  list.sort((a, b) => { const x = cats.indexOf(a.category), y = cats.indexOf(b.category); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+  const cols = 4, rows = 2, gap = 16, top0 = 120, cardW = (DW - 60 - gap * (cols - 1)) / cols, cardH = (DH - top0 - 56 - gap) / rows;
+  for (let i = 0; i < list.length; i += cols * rows) {
+    d.page(); await d.bg(`${PLAN_BASE}/bg-marble.jpg`);
+    const title = String(cfg.title || 'Productos recomendados').toUpperCase();
+    let ts = 38; while (ts > 22 && d.width(title, d.londrina, ts) > DW - 80) ts -= 2;
+    d.text(title, 0, 24, { font: d.londrina, size: ts, color: C.rust, align: 'center', w: DW });
+    if (cfg.intro) d.para(cfg.intro, 80, 76, DW - 160, { font: d.italic, size: 10, align: 'center' });
+    for (const [k, p] of list.slice(i, i + cols * rows).entries()) {
+      const x = 30 + (k % cols) * (cardW + gap), y = top0 + Math.floor(k / cols) * (cardH + gap);
+      d.roundRect(x, y, cardW, cardH, 16, C.white, 0.95);
+      if (p.image) await d.contain(p.image, x + 12, y + 10, cardW - 24, 110);
+      let t = y + 128;
+      if (p.category) { d.text(String(p.category).toUpperCase(), x + 12, t, { font: d.semi, size: 7.5, color: C.green, w: cardW - 24 }); t += 12; }
+      t += d.para(p.name, x + 12, t, cardW - 24, { font: d.bold, size: 10.5 }) + 1;
+      const sub = [p.brand, p.where && `En ${p.where}`].filter(Boolean).join(' · ');
+      if (sub) t += d.para(sub, x + 12, t, cardW - 24, { font: d.reg, size: 8.5, color: C.muted }) + 2;
+      if (p.note) {
+        // La nota se recorta para que no salga de la tarjeta
+        const lines = d.wrap(p.note, d.light, 8.5, cardW - 24);
+        const room = Math.max(0, Math.floor((y + cardH - 10 - t) / (8.5 * 1.25)));
+        lines.slice(0, room).forEach((l, j) => d.text(j === room - 1 && lines.length > room ? l.replace(/\s*\S*$/, '…') : l, x + 12, t + j * 8.5 * 1.25, { font: d.light, size: 8.5 }));
+      }
+    }
+    d.pill(d.ig || '@lic.guerrero.k', DW / 2, DH - 30, { size: 9, h: 18 });
+  }
+}
+
 async function recomendaciones(d, diet) {
   const recs = (diet.recommendations || []).filter(Boolean), avoid = (diet.avoid || []).filter(Boolean);
   if (!recs.length && !avoid.length && !diet.notes) return;
@@ -568,8 +604,12 @@ export async function dietPdf(rawDiet, person, { contact } = {}) {
   for (const day of diet.days) await diaPagina(d, day, diet.dailyTip);
   await equivalentes(d, diet);
   await recomendaciones(d, diet);
-  await d.staticPage(STATIC_PAGES.marcas1);
-  await d.staticPage(STATIC_PAGES.marcas2);
+  const prodCfg = await getDoc(fsDoc(db, 'settings', 'public')).then((s) => s.data()?.products || {}).catch(() => ({}));
+  await productosPdf(d, prodCfg);
+  if (prodCfg.showBrandSheets !== false) {
+    await d.staticPage(STATIC_PAGES.marcas1);
+    await d.staticPage(STATIC_PAGES.marcas2);
+  }
   await d.staticPage(STATIC_PAGES.necesitas);
   await d.staticPage(STATIC_PAGES.guiaVisual);
   await final(d, diet, contact);

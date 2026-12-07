@@ -5,6 +5,8 @@ import { STATIC_PAGES, foodPhoto, isSnack, slotLabel, suppImg, tipImg } from '..
 import { GOALS, cx, fmtDate } from '../lib/utils';
 import { normalizeDiet, normalizeRoutine } from '../lib/plans';
 import { openFile } from '../lib/files';
+import { usePublicSettings } from '../lib/config';
+import { groupProducts, mergeProductSettings, useProducts } from '../lib/products';
 
 export function PdfAttachment({ file }) {
   const toast = useToast();
@@ -51,6 +53,48 @@ function MealCard({ m }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Productos recomendados de Ajustes + hojas de marcas de los PDF */
+export function RecommendedProducts() {
+  const pub = usePublicSettings();
+  const cfg = mergeProductSettings(pub?.raw?.products);
+  const { list } = useProducts(true);
+  const groups = groupProducts(list, cfg.categories);
+  if (!groups.length && cfg.showBrandSheets === false) return null;
+  return (
+    <div className="card stack">
+      <h3 className="kheading">{cfg.title}</h3>
+      {cfg.intro && <p className="small muted" style={{ margin: 0 }}>{cfg.intro}</p>}
+      {groups.map(([cat, items]) => (
+        <div key={cat} className="stack" style={{ gap: 8 }}>
+          <div className="eyebrow">{cat}</div>
+          <div className="product-grid">
+            {items.map((p) => (
+              <div key={p.id} className="product-card">
+                {p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <div className="ph"><Icon name="apple" size={28} /></div>}
+                <b>{p.name}</b>
+                {(p.brand || p.where) && <span className="tiny muted">{[p.brand, p.where && `En ${p.where}`].filter(Boolean).join(' · ')}</span>}
+                {p.note && <span className="tiny">{p.note}</span>}
+                {/^https:\/\//i.test(p.link || '') && <a className="btn light xs" href={p.link} target="_blank" rel="noreferrer noopener">Ver dónde comprar</a>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {cfg.showBrandSheets !== false && (
+        <>
+          {groups.length > 0 && <p className="tiny muted" style={{ margin: 0 }}>Toca una imagen para verla completa.</p>}
+          <div className="grid g2">
+            <ZoomImage src={STATIC_PAGES.marcas1} alt="Marcas recomendadas: lácteos y cereales" />
+            <ZoomImage src={STATIC_PAGES.marcas2} alt="Marcas recomendadas: aderezos y extras" />
+            <ZoomImage src={STATIC_PAGES.guiaVisual} alt="Guía visual de porciones" />
+            <ZoomImage src={STATIC_PAGES.necesitas} alt="Lo que necesitas para medir tus porciones" />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -153,16 +197,7 @@ export function DietView({ diet: raw, updatedAt }) {
       )}
       {!!diet.avoid?.filter(Boolean).length && <div className="notice"><b>Evitar:</b> {diet.avoid.filter(Boolean).join(', ')}</div>}
 
-      <div className="card stack">
-        <h3 className="kheading">Productos <span>recomendados</span></h3>
-        <p className="small muted" style={{ margin: 0 }}>Son las marcas con mejor contenido nutricional. Toca una imagen para verla completa.</p>
-        <div className="grid g2">
-          <ZoomImage src={STATIC_PAGES.marcas1} alt="Marcas recomendadas: lácteos y cereales" />
-          <ZoomImage src={STATIC_PAGES.marcas2} alt="Marcas recomendadas: aderezos y extras" />
-          <ZoomImage src={STATIC_PAGES.guiaVisual} alt="Guía visual de porciones" />
-          <ZoomImage src={STATIC_PAGES.necesitas} alt="Lo que necesitas para medir tus porciones" />
-        </div>
-      </div>
+      <RecommendedProducts />
       {diet.notes && <div className="notice small" style={{ whiteSpace: 'pre-line' }}>{diet.notes}</div>}
     </div>
   );

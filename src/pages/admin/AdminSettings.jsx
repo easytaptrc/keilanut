@@ -11,13 +11,17 @@ import { BookingFormSettings, ClinicalFormSettings } from './settings/FormsSetti
 import { AISettings, AccountSettings, TeamSettings } from './settings/OtherSettings';
 import EnergySettings from './settings/EnergySettings';
 import StaffSettings from './settings/StaffSettings';
+import ThemeSettings from './settings/ThemeSettings';
+import ProductsSettings from './settings/ProductsSettings';
 
 const TABS = [
   ['sitio', 'home', 'Sitio y contacto'],
+  ['colores', 'sparkle', 'Colores'],
   ['servicios', 'money', 'Servicios y precios'],
   ['horario', 'calendar', 'Horario de citas'],
   ['reservacion', 'list', 'Preguntas de reservación'],
   ['historial', 'file', 'Historial clínico'],
+  ['productos', 'apple', 'Productos recomendados'],
   ['calculo', 'chart', 'Cálculo energético'],
   ['paciente', 'users', 'App del paciente'],
   ['ia', 'sparkle', 'Inteligencia artificial'],
@@ -46,6 +50,8 @@ export default function AdminSettings() {
         <div className="stack fade-in" key={tab + stamp} style={{ gap: 14, minWidth: 0 }}>
           <h2 style={{ margin: 0 }}>{title}</h2>
           {tab === 'sitio' && <SiteSettings pub={p} />}
+          {tab === 'colores' && <ThemeSettings pub={p} />}
+          {tab === 'productos' && <ProductsSettings pub={p} />}
           {tab === 'servicios' && <ServicesSettings pub={p} adm={a} />}
           {tab === 'horario' && <ScheduleSettings pub={p} />}
           {tab === 'reservacion' && <BookingFormSettings pub={p} />}

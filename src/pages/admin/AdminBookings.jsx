@@ -156,7 +156,7 @@ function BookingDetail({ b, prices, onClose }) {
           <div className="card soft grid g3" style={{ alignItems: 'end' }}>
             <Field label="Precio de la cita (solo tú lo ves)"><input className="input" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} onBlur={() => b.status !== 'pendiente' && saveAdmin({ price: price === '' ? null : Number(price) })} /></Field>
             <label className="row nowrap small" style={{ paddingBottom: 12 }}>
-              <input type="checkbox" checked={!!b.paid} onChange={(e) => saveAdmin({ paid: e.target.checked })} style={{ width: 20, height: 20, accentColor: '#591a2b' }} /> Pagado
+              <input type="checkbox" checked={!!b.paid} onChange={(e) => saveAdmin({ paid: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--wine)' }} /> Pagado
             </label>
             <div className="price">{money(price || 0)}</div>
             <Field label="Notas privadas" className="span2"><input className="input" value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} onBlur={() => adminNotes !== (b.adminNotes || '') && saveAdmin({ adminNotes })} /></Field>
