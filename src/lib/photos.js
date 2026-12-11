@@ -69,3 +69,18 @@ export async function compressImage(file, maxSide = 640, maxBytes = 380_000) {
   for (const [side, q] of [[560, 0.75], [480, 0.7], [400, 0.65]]) { if (out.length <= maxBytes) break; out = toJpeg(img, side, q); }
   return out;
 }
+
+/** Imagen en PNG (conserva transparencia, para logos) */
+export async function compressPng(file, maxSide = 600, maxBytes = 600_000) {
+  if (!file.type.startsWith('image/')) throw new Error('Selecciona una imagen.');
+  const img = await loadImage(file);
+  for (const side of [maxSide, 480, 360, 280]) {
+    const s = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const out = c.toDataURL('image/png');
+    if (out.length <= maxBytes) return out;
+  }
+  throw new Error('El logo es demasiado pesado. Usa una imagen más sencilla o más pequeña.');
+}

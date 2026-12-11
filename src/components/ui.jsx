@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { cx, initials } from '../lib/utils';
+import { usePublicSettings, useSiteImage } from '../lib/config';
 import { exerciseImg } from '../data/exercises';
 
 /* ---------------- Iconos (línea fina) ---------------- */
@@ -68,10 +69,14 @@ export function Icon({ name, size = 20, stroke = 1.6, className, style }) {
 
 /* ---------------- Marca ---------------- */
 export function Brand({ to = '/', small }) {
+  const logo = useSiteImage('logo');
+  const site = usePublicSettings()?.site;
+  const name = site?.brandName ?? 'Keila Guerrero';
+  const tag = site?.brandTag ?? 'Lic. Nutrición';
   return (
-    <Link to={to} className="brand" aria-label="Keila Guerrero Nutrición">
-      <img src="/monogram.png" alt="GK" style={small ? { height: 34 } : undefined} />
-      <span className="t"><b>KEILA GUERRERO</b><small>Lic. Nutrición</small></span>
+    <Link to={to} className="brand" aria-label={`${name} ${tag}`}>
+      <img src={logo || '/monogram.png'} alt="Logo" style={small ? { height: 34 } : undefined} />
+      {site?.showBrandText !== false && (name || tag) && <span className="t"><b>{String(name).toUpperCase()}</b><small>{tag}</small></span>}
     </Link>
   );
 }

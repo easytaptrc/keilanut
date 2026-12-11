@@ -12,12 +12,12 @@ export const uid = (p = 'c') => `${p}_${Math.random().toString(36).slice(2, 8)}`
 /* ---------------- Servicios ---------------- */
 export const DEFAULT_SERVICES = {
   online: {
-    enabled: true, icon: 'video', label: 'Consulta online', short: 'Online',
+    enabled: true, icon: 'video', label: 'Consulta online', short: 'Online', tag: '01 · Desde donde estés', color: 'blue',
     desc: 'Videollamada desde cualquier lugar. Plan y seguimiento en tu app.',
     bullets: ['Videollamada con evaluación de hábitos e historial', 'Plan de alimentación y rutina en tu app', 'Seguimiento de progreso y notificaciones'],
   },
   presencial: {
-    enabled: true, icon: 'pin', label: 'Consulta presencial', short: 'Presencial',
+    enabled: true, icon: 'pin', label: 'Consulta presencial', short: 'Presencial', tag: '02 · Cara a cara', color: 'red',
     desc: 'Cita en consultorio con evaluación y mediciones corporales.',
     bullets: ['Mediciones antropométricas y composición corporal', 'Plan de alimentación y rutina en tu app', 'Seguimiento cercano en cada cita'],
   },
@@ -33,20 +33,35 @@ export const activeServices = (services) => Object.fromEntries(Object.entries(se
 
 /* ---------------- Textos e imágenes del sitio ---------------- */
 export const DEFAULT_SITE = {
+  layout: 'bloques',
+  brandName: 'Keila Guerrero',
+  brandTag: 'Lic. Nutrición',
+  showBrandText: true,
+  heroBadge: 'Online y presencial',
+  marqueeEnabled: true,
+  marquee: ['Planes personalizados', 'Sin dietas extremas', 'Rutinas a tu medida', 'Seguimiento real'],
+  resultsEnabled: true,
+  resultsEmpty: 'Muy pronto verás aquí los procesos de mis pacientes.',
+  ctaEnabled: true,
+  ctaTitle: '¿Em*pe*zamos?',
+  ctaText: 'Reserva tu primera consulta y recibe un plan hecho solo para ti.',
+  ctaButton: 'Reservar mi cita',
+  footerBrand: 'KG Nutrición',
+  footerLine: 'Lic. en Nutrición Keila Guerrero · Consultas online y presenciales',
   heroEyebrow: 'Lic. en Nutrición · Keila Guerrero',
   heroTitle: 'Nutrición que se *adapta* a tu vida',
   heroLead: 'Planes de alimentación y entrenamiento personalizados, diseñados según tu historia clínica, tu cuerpo y tu objetivo. Sin dietas extremas, con resultados reales.',
   ctaPrimary: 'Reservar mi cita',
   ctaSecondary: 'Soy parte del Team',
   servicesEyebrow: 'Servicios',
-  servicesTitle: 'Elige cómo quieres empezar',
+  servicesTitle: 'Elige cómo quieres *empezar*',
   servicesLead: 'Ambas modalidades incluyen evaluación completa, plan personalizado y acceso a la app Team.',
   aboutEnabled: false,
   aboutEyebrow: 'Sobre mí',
   aboutTitle: 'Conoce a Keila',
   aboutText: 'Soy Licenciada en Nutrición. Te acompaño con un plan realista, hecho a tu medida y con seguimiento cercano.',
   processEyebrow: 'Proceso',
-  processTitle: 'Así trabajamos juntas',
+  processTitle: 'Así trabajamos *juntas*',
   steps: [
     { title: 'Reserva', text: 'Llena tu registro con tu historial clínico, hábitos y objetivo.' },
     { title: 'Evaluación', text: 'Keila revisa tu caso y confirma tu cita online o presencial.' },
@@ -54,14 +69,14 @@ export const DEFAULT_SITE = {
     { title: 'Seguimiento', text: 'Registra tu progreso y recibe avisos y ajustes a tu plan.' },
   ],
   teamEyebrow: 'App Team',
-  teamTitle: 'Tu plan completo, en tu bolsillo',
-  teamLead: 'Al formar parte del Team recibes tu ID de acceso. Instala la app en tu teléfono y lleva todo contigo:',
+  teamTitle: 'Tu plan completo, en tu *bolsillo*',
+  teamLead: 'Al formar parte del Team recibes tu ID de acceso. Instala la app en tu teléfono y lleva todo contigo.',
+  resultsLabel: 'Antes y después de mis pacientes',
   teamItems: [
-    'Tu dieta con porciones, horarios y recomendaciones',
-    'Tu rutina con animaciones de cada ejercicio',
-    'Tu progreso: peso y medidas en gráficas',
-    'Notificaciones directas de Keila',
-    'Agenda tu siguiente cita en un toque',
+    'Dieta con porciones y horarios',
+    'Rutina a tu medida',
+    'Peso y medidas en gráficas',
+    'Avisos directos de Keila',
   ],
   quote: 'No se trata de comer menos, se trata de comer mejor y sostenerlo en el tiempo.',
   quoteAuthor: 'Keila Guerrero',
@@ -195,18 +210,27 @@ export function useServices() {
 
 /* ---------------- Imágenes del sitio (colección pública siteImages) ---------------- */
 const imgCache = {};
+const imgListeners = new Set();
 export function useSiteImage(key) {
   const [src, setSrc] = useState(key ? imgCache[key] : null);
   useEffect(() => {
-    if (!key) return;
-    if (imgCache[key] !== undefined) { setSrc(imgCache[key]); return; }
+    if (!key) { setSrc(null); return undefined; }
     let on = true;
-    getDoc(doc(db, 'siteImages', key)).then((d) => { imgCache[key] = d.data()?.data || null; if (on) setSrc(imgCache[key]); }).catch(() => { imgCache[key] = null; });
-    return () => { on = false; };
+    const load = () => {
+      if (imgCache[key] !== undefined) { setSrc(imgCache[key]); return; }
+      getDoc(doc(db, 'siteImages', key)).then((d) => { imgCache[key] = d.data()?.data || null; if (on) setSrc(imgCache[key]); }).catch(() => { imgCache[key] = null; });
+    };
+    const fn = (k) => { if (k === key) load(); };
+    imgListeners.add(fn); load();
+    return () => { on = false; imgListeners.delete(fn); };
   }, [key]);
   return src;
 }
-export const forgetSiteImage = (key) => { delete imgCache[key]; };
+/** Tras subir o quitar una foto: actualiza al instante todo lo que la muestra (logo, portada...) */
+export const forgetSiteImage = (key, value) => {
+  if (value === undefined) delete imgCache[key]; else imgCache[key] = value;
+  imgListeners.forEach((fn) => fn(key));
+};
 
 /** Nombre del servicio de una cita (aunque el servicio ya se haya borrado de Ajustes) */
 export const serviceName = (services, b, short = false) => {

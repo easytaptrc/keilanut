@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { Brand, ExerciseAnim, Icon, useReveal } from '../components/ui';
 import { waLink } from '../lib/utils';
 import { DEFAULT_SERVICES, DEFAULT_SITE, activeServices, usePublicSettings, useSiteImage } from '../lib/config';
+import HomeBlocks from './HomeBlocks';
+
+const useLayout = () => usePublicSettings()?.site?.layout || DEFAULT_SITE.layout;
 
 export function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
@@ -11,6 +14,23 @@ export function SiteNav() {
     f(); window.addEventListener('scroll', f, { passive: true });
     return () => window.removeEventListener('scroll', f);
   }, []);
+  const layout = useLayout();
+  if (layout === 'bloques') {
+    return (
+      <nav className={`site-nav hb-nav ${scrolled ? 'scrolled' : ''}`}>
+        <div className="container inner">
+          <Brand />
+          <div className="nav-links">
+            <a href="/#servicios" className="hide-m">Servicios</a>
+            <a href="/#proceso" className="hide-m">Proceso</a>
+            <a href="/#team" className="hide-m">App Team</a>
+            <Link to="/team" className="hb-link">Team</Link>
+            <Link to="/reservar" className="hb-btn dark sm">Reservar cita</Link>
+          </div>
+        </div>
+      </nav>
+    );
+  }
   return (
     <nav className={`site-nav ${scrolled ? 'scrolled' : ''}`}>
       <div className="container inner">
@@ -47,6 +67,22 @@ function Rich({ text }) {
 export function Footer({ contact }) {
   const p = usePublicSettings();
   const site = p?.site || DEFAULT_SITE;
+  if ((site.layout || DEFAULT_SITE.layout) === 'bloques') {
+    return (
+      <footer className="hb-footer">
+        <div className="container">
+          <b className="brand-name">{site.footerBrand}</b>
+          <span className="line">{site.footerLine}</span>
+          <span className="links">
+            {contact?.whatsapp && <a href={waLink(contact.whatsapp, 'Hola Keila, me gustaría información sobre la consulta.')} target="_blank" rel="noreferrer">WhatsApp</a>}
+            {contact?.instagram && <a href={`https://instagram.com/${contact.instagram.replace('@', '')}`} target="_blank" rel="noreferrer">{contact.instagram}</a>}
+            <Link to="/team">Team</Link>
+            <Link to="/admin" className="faint">Administración</Link>
+          </span>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="footer">
       <div className="container row between" style={{ alignItems: 'flex-start', gap: 28 }}>
@@ -90,6 +126,13 @@ function ServiceCard({ k, s, i }) {
 const TEAM_ICONS = ['apple', 'dumbbell', 'chart', 'bell', 'calendar', 'leaf', 'sparkle', 'check'];
 
 export default function Home() {
+  const layout = useLayout();
+  const contact = useContact();
+  if (layout === 'bloques') return <><SiteNav /><HomeBlocks /><Footer contact={contact} /></>;
+  return <HomeClassic />;
+}
+
+function HomeClassic() {
   const ref = useReveal();
   const p = usePublicSettings();
   const contact = useContact();

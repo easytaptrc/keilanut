@@ -11,7 +11,7 @@ const pub = path.join(root, 'static');
 fs.mkdirSync(path.join(pub, 'icons'), { recursive: true });
 
 const LOGO = path.join(root, 'IMG_0646.PNG');
-const CREAM = { r: 247, g: 243, b: 233, alpha: 1 };
+const CREAM = { r: 237, g: 225, b: 209, alpha: 1 };
 
 async function logos() {
   // Logo con fondo transparente (blanco -> alfa)

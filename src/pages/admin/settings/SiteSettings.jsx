@@ -4,7 +4,7 @@ import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../../../firebase';
 import { Field, Icon, Spinner, useToast } from '../../../components/ui';
 import { DEFAULT_SITE, forgetSiteImage, mergeSite, useSiteImage } from '../../../lib/config';
-import { compressPhoto } from '../../../lib/photos';
+import { compressPhoto, compressPng } from '../../../lib/photos';
 import { LinesInput, SaveBar, Toggle, savePart } from './shared';
 
 export function ImageSetting({ imgKey, label, hint }) {
@@ -20,15 +20,15 @@ export function ImageSetting({ imgKey, label, hint }) {
     if (!file) return;
     setBusy(true);
     try {
-      const { full } = await compressPhoto(file);
+      const full = imgKey === 'logo' ? await compressPng(file) : (await compressPhoto(file)).full;
       await setDoc(doc(db, 'siteImages', imgKey), { data: full, updatedAt: serverTimestamp() });
-      forgetSiteImage(imgKey); setLocal(full);
+      forgetSiteImage(imgKey, full); setLocal(full);
       toast('Foto actualizada', 'ok');
     } catch (er) { toast(er.message, 'err'); } finally { setBusy(false); }
   };
   const remove = async () => {
     if (!window.confirm('¿Quitar esta foto?')) return;
-    try { await deleteDoc(doc(db, 'siteImages', imgKey)); forgetSiteImage(imgKey); setLocal(null); toast('Foto quitada', 'ok'); } catch (er) { toast(er.message, 'err'); }
+    try { await deleteDoc(doc(db, 'siteImages', imgKey)); forgetSiteImage(imgKey, null); setLocal(null); toast('Foto quitada', 'ok'); } catch (er) { toast(er.message, 'err'); }
   };
   return (
     <div className="field">
@@ -81,6 +81,38 @@ export default function SiteSettings({ pub }) {
           <Field label="Instagram"><input className="input" value={c.instagram} onChange={setCt('instagram')} placeholder="@lic.guerrero.k" /></Field>
           <Field label="Correo de contacto"><input className="input" type="email" value={c.email} onChange={setCt('email')} /></Field>
           <Field label="Dirección del consultorio"><input className="input" value={c.address} onChange={setCt('address')} /></Field>
+        </div>
+      </div>
+
+      <div className="card stack">
+        <h4 style={{ margin: 0 }}>Marca</h4>
+        <div className="grid g2">
+          {T('brandName', 'Nombre junto al logo')}
+          {T('brandTag', 'Texto pequeño junto al logo')}
+        </div>
+        <Toggle label="Mostrar el nombre junto al logo" checked={s.showBrandText !== false} onChange={(v) => { setS((x) => ({ ...x, showBrandText: v })); setDirty(true); }} />
+        <p className="tiny muted" style={{ margin: 0 }}>El logo se cambia en <b>Colores y diseño</b>.</p>
+      </div>
+
+      <div className="card stack">
+        <h4 style={{ margin: 0 }}>Diseño de bloques: sello, cinta y cierre</h4>
+        <div className="grid g2">
+          {T('heroBadge', 'Sello redondo de la portada', false, 'Ej. Online y presencial. Déjalo vacío para quitarlo.')}
+        </div>
+        <Toggle label="Mostrar la cinta en movimiento" checked={s.marqueeEnabled !== false} onChange={(v) => { setS((x) => ({ ...x, marqueeEnabled: v })); setDirty(true); }} />
+        <Field label="Frases de la cinta (una por renglón)"><LinesInput rows={4} value={s.marquee} onChange={(v) => { setS((x) => ({ ...x, marquee: v })); setDirty(true); }} /></Field>
+        <Toggle label="Mostrar antes y después en el teléfono (sección App)" checked={s.resultsEnabled !== false} onChange={(v) => { setS((x) => ({ ...x, resultsEnabled: v })); setDirty(true); }} />
+        <div className="grid g2">
+          {T('resultsLabel', 'Texto debajo del teléfono')}
+          {T('resultsEmpty', 'Texto cuando aún no hay resultados')}
+        </div>
+        <Toggle label="Mostrar el bloque final “¿Empezamos?”" checked={s.ctaEnabled !== false} onChange={(v) => { setS((x) => ({ ...x, ctaEnabled: v })); setDirty(true); }} />
+        <div className="grid g2">
+          {T('ctaTitle', 'Título del bloque final')}
+          {T('ctaButton', 'Botón del bloque final')}
+          {T('ctaText', 'Texto del bloque final', true)}
+          {T('footerBrand', 'Nombre en el pie de página')}
+          {T('footerLine', 'Frase del pie de página')}
         </div>
       </div>
 

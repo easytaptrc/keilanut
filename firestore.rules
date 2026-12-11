@@ -234,6 +234,17 @@ service cloud.firestore {
     match /broadcasts/{id} { allow read, write: if isAdmin(); }
     match /planLibrary/{id} { allow read, write: if isAdmin(); }
 
+    // Resultados (antes y después) de la página de inicio: públicos; solo la administradora los edita
+    match /results/{id} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['before', 'after', 'caption', 'detail', 'active', 'order', 'updatedAt'])
+        && request.resource.data.before is string && request.resource.data.before.size() < 470000 && request.resource.data.before.matches('^data:image/(jpeg|png|webp);base64,.*')
+        && request.resource.data.after is string && request.resource.data.after.size() < 470000 && request.resource.data.after.matches('^data:image/(jpeg|png|webp);base64,.*')
+        && shortStr(request.resource.data.get('caption', null), 80) && shortStr(request.resource.data.get('detail', null), 200);
+    }
+
     // Productos recomendados: los ve cualquiera (dieta, PDF); solo la administradora los edita
     match /products/{id} {
       allow read: if true;

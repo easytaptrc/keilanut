@@ -13,10 +13,12 @@ import EnergySettings from './settings/EnergySettings';
 import StaffSettings from './settings/StaffSettings';
 import ThemeSettings from './settings/ThemeSettings';
 import ProductsSettings from './settings/ProductsSettings';
+import ResultsSettings from './settings/ResultsSettings';
 
 const TABS = [
   ['sitio', 'home', 'Sitio y contacto'],
-  ['colores', 'sparkle', 'Colores'],
+  ['colores', 'sparkle', 'Colores y diseño'],
+  ['resultados', 'image', 'Resultados (antes y después)'],
   ['servicios', 'money', 'Servicios y precios'],
   ['horario', 'calendar', 'Horario de citas'],
   ['reservacion', 'list', 'Preguntas de reservación'],
@@ -52,6 +54,7 @@ export default function AdminSettings() {
           {tab === 'sitio' && <SiteSettings pub={p} />}
           {tab === 'colores' && <ThemeSettings pub={p} />}
           {tab === 'productos' && <ProductsSettings pub={p} />}
+          {tab === 'resultados' && <ResultsSettings />}
           {tab === 'servicios' && <ServicesSettings pub={p} adm={a} />}
           {tab === 'horario' && <ScheduleSettings pub={p} />}
           {tab === 'reservacion' && <BookingFormSettings pub={p} />}

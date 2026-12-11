@@ -39,7 +39,7 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // --- Caché ---
-const CACHE = 'kg-v5';
+const CACHE = 'kg-v6';
 const SHELL = ['/', '/index.html', '/logo.png', '/monogram.png', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
